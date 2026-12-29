@@ -35,7 +35,7 @@ jobs:
     name: Detect affected areas
     # fork pocharlies-org: job del proyecto upstream, aquí no corre (SC-4790)
     if: github.repository == 'NousResearch/hermes-agent'
-    runs-on: arc-k8s
+    runs-on: arc-k8s-sauvage
     timeout-minutes: 10
     outputs:
       nix: ${{ steps.classify.outputs.nix }}

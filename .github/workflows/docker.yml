@@ -36,7 +36,7 @@ jobs:
   # open (every lane true), so post-merge validation is never weakened.
   detect:
     name: Detect affected areas
-    runs-on: arc-k8s
+    runs-on: arc-k8s-sauvage
     timeout-minutes: 10
     outputs:
       build: ${{ steps.gate.outputs.build }}
