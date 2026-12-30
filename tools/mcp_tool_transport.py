@@ -489,9 +489,22 @@ class MCPServerTransportMixin:
                                **_present(mounts=_mcp_proxy_mounts(httpx, url, ssl_verify, client_cert, self.name),
                                           auth=oauth_auth)}
 
+        # The GET notification stream is long-lived and idle by design — a server with nothing to
+        # announce sends zero bytes. The client-wide 300s read timeout must NOT apply to it: httpx
+        # closed every quiet stream at exactly 300s and the SDK's two retries then gave up, which
+        # took the whole MCP session down with it (SC-7418). Request/response traffic keeps its bound.
+        _get_stream_timeout = httpx.Timeout(float(connect_timeout), read=None)
+
         @asynccontextmanager
         async def _owned_client_streams():  # the SDK skips cleanup when http_client is provided
             async with _build_client(**client_kwargs) as http_client:
+
+                def _sse_without_read_deadline(*args, **kwargs):
+                    kwargs.setdefault("timeout", _get_stream_timeout)
+                    # On the class, not the instance: this very assignment replaces that attribute.
+                    return type(http_client).sse(http_client, *args, **kwargs)
+
+                http_client.sse = _sse_without_read_deadline
                 async with _core.streamable_http_client(url, http_client=http_client) as streams:
                     yield streams
         return _owned_client_streams()
